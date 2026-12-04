@@ -250,4 +250,3 @@ def copy():
 if __name__ == "__main__":
     username = main()
     roblox(username)
-    copy()
