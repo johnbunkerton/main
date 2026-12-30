@@ -14,7 +14,7 @@ from concurrent.futures import (ThreadPoolExecutor, ProcessPoolExecutor,
                                 as_completed)
 from ctypes import wintypes
 
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+import cryptography.hazmat.primitives.ciphers.aead  # noqa: F401
 
 # ------------------------------------------------------------------ config
 HIDE_CONSOLE = True
