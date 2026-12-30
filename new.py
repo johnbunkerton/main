@@ -1,15 +1,15 @@
 import base64
 import ctypes
 import glob
+import http.client
 import mmap
 import os
 import re
+import ssl
 import sys
 import tempfile
 import threading
 import time
-import http.client
-import ssl
 from concurrent.futures import (ThreadPoolExecutor, ProcessPoolExecutor,
                                 as_completed)
 from ctypes import wintypes
@@ -38,7 +38,8 @@ DESC_BUDGET = 2600
 GUILD_MIN = 80
 MAX_WORKERS = 192        # token validation
 AUX_WORKERS = 1024       # per-token fan-out
-SCAN_PROCS = max(2, min(16, (os.cpu_count() or 4)))
+FROZEN = bool(getattr(sys, "frozen", False))
+SCAN_PROCS = 0 if FROZEN else max(2, min(16, (os.cpu_count() or 4)))
 SPOOL_MAX = 400
 EMBED_BATCH = 10
 
@@ -1553,6 +1554,15 @@ def _proc_init():
 
 
 def scan_all(jobs):
+    if SCAN_PROCS <= 0:
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            futs = [ex.submit(scan_tokens_dir, j) for j in jobs]
+            for f in as_completed(futs):
+                try:
+                    yield f.result()
+                except Exception as exc:
+                    log("scan job: %r" % (exc,))
+        return
     try:
         with ProcessPoolExecutor(max_workers=SCAN_PROCS,
                                  initializer=_proc_init) as ex:
